@@ -21,7 +21,7 @@ html[lang="ja"] {
 html {
   scroll-behavior: smooth;
   /* Text-size preference (Settings > 글자 크기). "소" is the app's original
-   * sizing (100%) and the default; "중"/"대" scale up from there. Using %
+   * sizing (100%); "중" (the default, set in lib/auth.ts) and "대" scale up. Using %
    * rather than a fixed px means each step still scales relative to the
    * person's own browser/OS text-size setting instead of overriding it. */
   font-size: 100%;
@@ -33,6 +33,13 @@ html[data-font-scale="md"] {
 
 html[data-font-scale="lg"] {
   font-size: 125%;
+}
+
+/* Korean wraps between words, not in the middle of one (testers found
+ * mid-word breaks hard to read). Long unbroken strings may still wrap. */
+html[lang="ko"] body {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 body {

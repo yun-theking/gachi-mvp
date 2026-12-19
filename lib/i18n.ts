@@ -58,6 +58,7 @@ export interface Dict {
   streakLabel: (days: number) => string;
   bookTitle: string;
   bookStageDone: string;
+  bookStageCount: (answered: number, total: number) => string;
   followUpLabel: string;
   followUpCount: (n: number, max: number) => string;
   followUpAction: string;
@@ -75,6 +76,24 @@ export interface Dict {
   reviewUncertainHint: string;
   reviewConfirm: string;
   reviewRerecord: string;
+  reviewFixTitle: string;
+  reviewFixHint: string;
+  reviewFixAction: (word: string) => string;
+  reviewFixActionNoWord: string;
+  reviewFixStop: string;
+  reviewFixWorking: string;
+  reviewFixDone: (before: string, after: string) => string;
+  reviewFixNothing: string;
+  reviewFixFailed: string;
+  reviewFixPickFirst: string;
+  reviewCutOffTitle: string;
+  reviewCutOffBody: string;
+  followUpHint: string;
+  followUpSkipShort: string;
+  followUpAbout: string;
+  chapterFinalLabel: string;
+  transcriptShow: string;
+  transcriptHide: string;
   questionNumberLabel: (n: number) => string;
   chapterReadyBody: string;
   chapterReadyView: string;
@@ -141,8 +160,8 @@ const dict: Record<Lang, Dict> = {
     loginButton: "입장하기",
     loginButtonLoading: "입장 중…",
     loginLanguageLabel: "언어를 선택해주세요",
-    loginHint1: "처음 입력하는 번호면 자동으로 새 계정이 만들어져요.",
-    loginHint2: "이 번호가 곧 비밀번호예요. 다른 사람에게 알려주지 마세요.",
+    loginHint1: "처음이시면 기억하기 쉬운 숫자 4자리를 정해서 넣어주세요. 다음부터는 같은 번호로 들어오시면 돼요.",
+    loginHint2: "이 번호가 비밀번호예요. 잊지 않게 종이에 적어 두시고, 다른 사람에게는 알려주지 마세요.",
     loginErrorFormat: "숫자 4자리로 입력해주세요.",
     loginErrorGeneric: "알 수 없는 오류가 발생했습니다.",
     loginErrorRateLimited: (minutes: number) =>
@@ -188,10 +207,11 @@ const dict: Record<Lang, Dict> = {
     streakLabel: (days: number) => `${days}일째 이어서 이야기하고 계세요`,
     bookTitle: "나의 책 목차",
     bookStageDone: "완성",
+    bookStageCount: (answered: number, total: number) => `${total}개 중 ${answered}개`,
     followUpLabel: "조금 더 여쭤볼게요",
     followUpCount: (n: number, max: number) => `추가 질문 ${n}/${max}`,
     followUpAction: "이어서 답하기",
-    followUpNext: "다음 질문으로 넘어가기",
+    followUpNext: "건너뛰고 다음 질문으로",
     listen: "듣기",
     readAloudTitle: "소리로 읽어주기",
     readAloudHint: "질문과 맞장구를 소리로 읽어드려요",
@@ -199,12 +219,30 @@ const dict: Record<Lang, Dict> = {
     readAloudOff: "끄기",
     readAloudSample: "이렇게 읽어드릴게요.",
     reviewTitle: "이렇게 들었어요",
-    reviewHint: "틀린 부분이 있으면 글을 눌러서 직접 고쳐주세요. 맞으면 아래 버튼을 눌러주세요.",
+    reviewHint: "제가 들은 내용이에요. 맞으면 맨 아래 주황색 버튼을 눌러주세요. 틀린 곳은 손으로 고치거나 말로 고칠 수 있어요.",
     reviewCorrectedLabel: "자동으로 고친 부분",
     reviewUncertainLabel: "맞는지 확인해주세요",
     reviewUncertainHint: "단어를 누르면 글에서 그 부분이 선택돼요.",
     reviewConfirm: "이대로 회고록 만들기",
     reviewRerecord: "다시 녹음하기",
+    reviewFixTitle: "말로 고치기",
+    reviewFixHint: "글에서 틀린 단어를 한 번 누르고, 아래 버튼을 눌러 맞는 말을 해주세요.",
+    reviewFixAction: (word: string) => `"${word.length > 12 ? word.slice(0, 12) + "…" : word}" 말로 고치기`,
+    reviewFixActionNoWord: "고칠 단어를 먼저 눌러주세요",
+    reviewFixStop: "다 말했어요",
+    reviewFixWorking: "듣고 있어요…",
+    reviewFixDone: (before: string, after: string) => `"${before}"을(를) "${after}"(으)로 고쳤어요.`,
+    reviewFixNothing: "잘 들리지 않았어요. 다시 한번 말씀해주세요.",
+    reviewFixFailed: "고치지 못했어요. 다시 해주세요.",
+    reviewFixPickFirst: "글에서 고칠 단어를 먼저 한 번 눌러주세요.",
+    reviewCutOffTitle: "끝부분이 빠졌을 수 있어요",
+    reviewCutOffBody: "말씀하신 시간에 비해 받아 적은 글이 짧아요. 빠진 부분이 있으면 다시 녹음해주세요.",
+    followUpHint: "답하시면 방금 쓴 글에 더해져요. 건너뛰셔도 괜찮아요.",
+    followUpSkipShort: "건너뛰기",
+    followUpAbout: "앞 질문",
+    chapterFinalLabel: "완성된 글",
+    transcriptShow: "내가 한 말 그대로 보기",
+    transcriptHide: "내가 한 말 접기",
     questionNumberLabel: (n: number) => `질문 ${n}`,
     chapterReadyBody: "방금 쓴 글은 아래에서 읽어보실 수 있어요. 다음 질문도 준비됐어요.",
     chapterReadyView: "읽어보기",
@@ -218,7 +256,7 @@ const dict: Record<Lang, Dict> = {
       `${total}개 질문 중 ${position}번째 · ${stage}`,
     archiveEmpty: "아직 남긴 이야기가 없어요. 인터뷰 페이지에서 첫 질문에 답해보세요.",
     archiveProgress: (answered: number, total: number, started: number, stages: number) =>
-      `${answered}/${total} 질문 답변 완료 · ${started}/${stages} 생애주기 진행중`,
+      `질문 ${total}개 중 ${answered}개에 답하셨어요 · 인생 시기 ${stages}개 중 ${started}개 시작`,
     settingsTitle: "설정",
     settingsBody: "앱 환경을 설정할 수 있어요.",
     questionListButton: "전체 질문 보기",
@@ -272,8 +310,8 @@ const dict: Record<Lang, Dict> = {
     loginButton: "入室する",
     loginButtonLoading: "入室中…",
     loginLanguageLabel: "言語を選択してください",
-    loginHint1: "初めて入力する番号なら自動で新しいアカウントが作られます。",
-    loginHint2: "この番号がそのままパスワードです。他の人に教えないでください。",
+    loginHint1: "初めての方は、覚えやすい4桁の数字を決めて入力してください。次からは同じ番号で入れます。",
+    loginHint2: "この番号がパスワードです。忘れないよう紙に書いておき、他の人には教えないでください。",
     loginErrorFormat: "数字4桁で入力してください。",
     loginErrorGeneric: "不明なエラーが発生しました。",
     loginErrorRateLimited: (minutes: number) =>
@@ -319,10 +357,11 @@ const dict: Record<Lang, Dict> = {
     streakLabel: (days: number) => `${days}日続けてお話しいただいています`,
     bookTitle: "わたしの本の目次",
     bookStageDone: "完成",
+    bookStageCount: (answered: number, total: number) => `${total}問中${answered}問`,
     followUpLabel: "もう少しお聞かせください",
     followUpCount: (n: number, max: number) => `追加の質問 ${n}/${max}`,
     followUpAction: "続けて答える",
-    followUpNext: "次の質問へ進む",
+    followUpNext: "飛ばして次の質問へ",
     listen: "聞く",
     readAloudTitle: "読み上げ",
     readAloudHint: "質問やあいづちを音声で読み上げます",
@@ -330,12 +369,30 @@ const dict: Record<Lang, Dict> = {
     readAloudOff: "オフ",
     readAloudSample: "このように読み上げます。",
     reviewTitle: "このように聞き取りました",
-    reviewHint: "間違いがあれば、文章を押して直接直してください。合っていれば下のボタンを押してください。",
+    reviewHint: "聞き取った内容です。合っていれば一番下のオレンジ色のボタンを押してください。間違いは手で直すことも、声で直すこともできます。",
     reviewCorrectedLabel: "自動で直した箇所",
     reviewUncertainLabel: "合っているか確認してください",
     reviewUncertainHint: "語を押すと、文中のその箇所が選択されます。",
     reviewConfirm: "この内容で回顧録を作る",
     reviewRerecord: "録音し直す",
+    reviewFixTitle: "声で直す",
+    reviewFixHint: "文章の中の間違った語を一度押してから、下のボタンを押して正しい言葉を話してください。",
+    reviewFixAction: (word: string) => `「${word.length > 12 ? word.slice(0, 12) + "…" : word}」を声で直す`,
+    reviewFixActionNoWord: "直す語を先に押してください",
+    reviewFixStop: "話し終わりました",
+    reviewFixWorking: "聞き取っています…",
+    reviewFixDone: (before: string, after: string) => `「${before}」を「${after}」に直しました。`,
+    reviewFixNothing: "よく聞き取れませんでした。もう一度お話しください。",
+    reviewFixFailed: "直せませんでした。もう一度お試しください。",
+    reviewFixPickFirst: "文章の中で直す語を先に一度押してください。",
+    reviewCutOffTitle: "最後の部分が抜けているかもしれません",
+    reviewCutOffBody: "お話しになった時間に比べて、聞き取れた文章が短いです。抜けた部分があれば録音し直してください。",
+    followUpHint: "お答えいただくと、さっきの文章に書き加えます。飛ばしても大丈夫です。",
+    followUpSkipShort: "飛ばす",
+    followUpAbout: "前の質問",
+    chapterFinalLabel: "できあがった文章",
+    transcriptShow: "話したままの内容を見る",
+    transcriptHide: "話したままの内容を閉じる",
     questionNumberLabel: (n: number) => `質問 ${n}`,
     chapterReadyBody: "書き上がった文章は下で読めます。次の質問も準備できています。",
     chapterReadyView: "読む",
@@ -349,7 +406,7 @@ const dict: Record<Lang, Dict> = {
       `${total}問中${position}問目・${stage}`,
     archiveEmpty: "まだ残した話がありません。インタビューページで最初の質問に答えてみましょう。",
     archiveProgress: (answered: number, total: number, started: number, stages: number) =>
-      `${answered}/${total} 問回答済み · ${started}/${stages} ライフステージ進行中`,
+      `${total}問中${answered}問に回答 · 人生の時期${stages}のうち${started}を開始`,
     settingsTitle: "設定",
     settingsBody: "アプリの環境を設定できます。",
     questionListButton: "全質問を見る",

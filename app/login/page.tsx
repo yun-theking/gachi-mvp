@@ -1,9 +1,9 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
-import type { Lang } from "@/lib/auth";
+import type { FontScale, Lang } from "@/lib/auth";
 import { getDict } from "@/lib/i18n";
 
 export default function LoginPage() {
@@ -22,6 +22,22 @@ function LoginForm() {
   const [loading, setLoading] = useState(false);
 
   const t = getDict(lang);
+
+  // Text size, right on the first screen: the persona test found it too hard
+  // to discover in Settings. Same cookie as Settings > 글자 크기.
+  const [scale, setScale] = useState<FontScale | null>(null);
+  useEffect(() => {
+    setScale((document.documentElement.getAttribute("data-font-scale") as FontScale) ?? "md");
+  }, []);
+  const chooseScale = (next: FontScale) => {
+    setScale(next);
+    document.documentElement.setAttribute("data-font-scale", next);
+    fetch("/api/settings/font-scale", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fontScale: next }),
+    }).catch(() => {});
+  };
 
   const submit = async () => {
     if (!/^[0-9]{4}$/.test(userId)) {
@@ -72,7 +88,7 @@ function LoginForm() {
 
       <div className="w-full max-w-xs flex flex-col gap-5">
         <div className="flex flex-col gap-2">
-          <p className="text-sm text-text-muted text-center">{t.loginLanguageLabel}</p>
+          <p className="text-base text-text-dim text-center">{t.loginLanguageLabel}</p>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -122,7 +138,25 @@ function LoginForm() {
           {loading ? t.loginButtonLoading : t.loginButton}
         </button>
 
-        <p className="text-sm text-text-muted text-center leading-relaxed">
+        <div className="flex flex-col gap-2">
+          <p className="text-base text-text-dim text-center">{t.fontScaleTitle}</p>
+          <div className="grid grid-cols-3 gap-2">
+            {(["sm", "md", "lg"] as FontScale[]).map((opt) => (
+              <button
+                key={opt}
+                onClick={() => chooseScale(opt)}
+                aria-pressed={scale === opt}
+                className={`min-h-[48px] rounded-2xl border font-semibold transition-colors ${
+                  scale === opt ? "bg-accent text-bg border-accent" : "bg-surface text-text-dim border-border"
+                } ${opt === "sm" ? "text-base" : opt === "md" ? "text-lg" : "text-xl"}`}
+              >
+                {opt === "sm" ? t.fontScaleSmall : opt === "md" ? t.fontScaleMedium : t.fontScaleLarge}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <p className="text-lg text-text-dim text-center leading-relaxed">
           {t.loginHint1}
           <br />
           {t.loginHint2}

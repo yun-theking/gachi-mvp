@@ -21,7 +21,8 @@ export function isValidUserId(id: string): boolean {
  * sizing and is the default, so nobody's experience changes unless they
  * opt in to a bigger size from Settings. */
 export type FontScale = "sm" | "md" | "lg";
-export const DEFAULT_FONT_SCALE: FontScale = "sm";
+// "md" by default: in the AI persona test all five testers found the original size too small.
+export const DEFAULT_FONT_SCALE: FontScale = "md";
 
 export function isValidFontScale(v: unknown): v is FontScale {
   return v === "sm" || v === "md" || v === "lg";

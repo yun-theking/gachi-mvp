@@ -57,7 +57,7 @@ for (const [code, t] of Object.entries(L)) {
   await page.waitForTimeout(2500);
   await page.getByRole("button", { name: t.stop }).first().click();
   await page.getByRole("button", { name: t.confirm }).waitFor({ timeout: 30000 });
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(1200); // the panel scrolls itself into view
   await shot("3-review.png");
 
   await page.getByRole("button", { name: t.confirm }).click();

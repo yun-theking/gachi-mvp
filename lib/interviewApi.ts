@@ -72,11 +72,14 @@ export interface TranscriptReview {
 /** Speech-to-text plus the review pass (obvious fixes + doubtful words). */
 export async function transcribe(
   blob: Blob,
-  questionId: number | undefined
+  questionId: number | undefined,
+  /** mode "fix": a few words said again on the review screen; no review pass. */
+  options: { mode?: "fix" } = {}
 ): Promise<{ text: string; review: TranscriptReview }> {
   const formData = new FormData();
   formData.append("audio", blob, "recording.webm");
   if (questionId) formData.append("questionId", String(questionId));
+  if (options.mode) formData.append("mode", options.mode);
   const data = await getJson<{ text: string; review?: TranscriptReview }>(
     await fetch("/api/transcribe", { method: "POST", body: formData })
   );

@@ -13,6 +13,8 @@
  *
  *   OPENAI_API_KEY=… GEMINI_API_KEY=… ANTHROPIC_API_KEY=… npx tsx scripts/persona-test.ts
  *   Options: --personas p1,p2   --providers openai,gemini   --questions 1
+ *            --replay docs/persona-test/<run>-results.json   (same spoken answers as that run,
+ *            so a re-test after changes compares like with like)
  *
  * Output: results/persona/<run>/results.json and cases.md.
  * Results are simulated feedback, not real users: label them as such.
@@ -32,6 +34,7 @@ import {
   MAX_FOLLOW_UPS,
 } from "../lib/prompts";
 import { OLD_PROMPT } from "./old-prompt";
+import { STT_MODEL } from "../lib/stt";
 import { PERSONAS, type Persona } from "./persona/personas";
 import {
   availableProviders,
@@ -58,6 +61,19 @@ const onlyPersonas = arg("personas")?.split(",");
 const onlyProviders = arg("providers")?.split(",") as ProviderId[] | undefined;
 const maxQuestions = Number(arg("questions") ?? 3);
 const CONCURRENCY = Number(arg("concurrency") ?? 5);
+const replayFile = arg("replay");
+/** Spoken answers from an earlier run, by "<provider>/<persona>/<question id>". */
+const REPLAY = new Map<string, { said: string; followUp?: { question: string; said: string } }>();
+if (replayFile) {
+  for (const run of JSON.parse(fs.readFileSync(replayFile, "utf8")).runs) {
+    for (const q of run.questions) {
+      REPLAY.set(`${run.player}/${run.persona}/${q.questionId}`, {
+        said: q.said,
+        followUp: q.followUp ? { question: q.followUp.question, said: q.followUp.said } : undefined,
+      });
+    }
+  }
+}
 
 // ---------- Bank helpers ----------
 interface BankQ { id: number; question_ko: string; question_ja: string }
@@ -82,7 +98,7 @@ async function speak(p: Persona, text: string): Promise<Buffer> {
 async function transcribe(lang: Lang, audio: Buffer, question: string, field: string) {
   const t = await openai.audio.transcriptions.create({
     file: await toFile(audio, "recording.mp3"),
-    model: "whisper-1",
+    model: STT_MODEL,
     language: lang,
     prompt: [question, field].filter(Boolean).join(" ").slice(0, 400) || undefined,
   });
@@ -352,9 +368,10 @@ async function runPersona(player: ProviderId, p: Persona, judges: ProviderId[], 
     const asked = qText(lang, q);
     const tag = `[${PROVIDER_LABEL[player]}/${p.id}/${qid}]`;
 
-    // 1. The persona answers out loud.
+    // 1. The persona answers out loud (or says the same as in the replayed run).
+    const replay = REPLAY.get(`${player}/${p.id}/${qid}`);
     convo.push({ role: "user", text: t.answer(asked) });
-    const said = (await chat(player, system, convo, 2000)).trim();
+    const said = replay?.said ?? (await chat(player, system, convo, 2000)).trim();
     convo.push({ role: "assistant", text: said });
     log(`${tag} answered (${said.length} chars)`);
 
@@ -375,7 +392,10 @@ async function runPersona(player: ProviderId, p: Persona, judges: ProviderId[], 
     let saidAll = said;
     if (first.followUp) {
       convo.push({ role: "user", text: t.followUp(first.followUp) });
-      const saidFu = (await chat(player, system, convo, 1200)).trim();
+      const saidFu =
+        replay?.followUp?.question === first.followUp
+          ? replay.followUp.said
+          : (await chat(player, system, convo, 1200)).trim();
       convo.push({ role: "assistant", text: saidFu });
       const heardFu = await transcribe(lang, await speak(p, saidFu), first.followUp, fieldName);
       transcriptAll = appendFollowUp(lang, heard.review.text, first.followUp, heardFu.review.text);
@@ -479,6 +499,8 @@ async function main() {
       runId,
       note: "Simulated testers (AI personas), not real users.",
       appModel: APP_MODEL,
+      sttModel: STT_MODEL,
+      replayOf: replayFile ?? null,
       ttsModel: TTS_MODEL,
       models: usedModel,
       providers,

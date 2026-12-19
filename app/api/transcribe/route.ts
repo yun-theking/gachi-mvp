@@ -5,6 +5,7 @@ import { LANG_COOKIE, USER_COOKIE, DEFAULT_LANG, isValidLang, type Lang } from "
 import { getQuestionById, getUserFields } from "@/lib/questions";
 import { FIELD_SECTIONS } from "@/lib/stages";
 import { reviewPrompt, validateReview, type TranscriptReview } from "@/lib/prompts";
+import { STT_MODEL } from "@/lib/stt";
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -15,6 +16,9 @@ const openai = new OpenAI({
  * words and flags doubtful ones. The person confirms or edits the result
  * before any chapter is written, so recognition errors don't end up in the
  * memoir.
+ *
+ * mode=fix: a few words said again to correct part of the text on the review
+ * screen. Speech-to-text only, no review pass.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -41,16 +45,20 @@ export async function POST(req: NextRequest) {
       .map((f) => f.name[lang])
       .join(", ");
 
-    // Whisper requires a filename with an extension it recognises
+    // Speech-to-text needs a filename with an extension it recognises
     const file = new File([audioFile], "recording.webm", { type: audioFile.type });
 
     const transcription = await openai.audio.transcriptions.create({
       file,
-      model: "whisper-1",
+      model: STT_MODEL,
       language: lang,
       prompt: [questionText, fieldName].filter(Boolean).join(" ").slice(0, 400) || undefined,
     });
     const text = transcription.text;
+
+    if (formData.get("mode") === "fix") {
+      return NextResponse.json({ text, review: { text, corrections: [], uncertain: [] } });
+    }
 
     return NextResponse.json({ text, review: await reviewTranscript(lang, text, questionText, fieldName) });
   } catch (err) {

@@ -6,7 +6,7 @@ import QuestionCard, { type BankQuestion } from "@/components/QuestionCard";
 import ChapterPanel from "@/components/ChapterPanel";
 import StageProgress from "@/components/StageProgress";
 import QuestionActionsRow from "@/components/QuestionActionsRow";
-import { IconChevronLeft, IconCheck, IconSpeaker } from "@/components/icons";
+import { IconChevronLeft, IconCheck, IconSpeaker, IconMic } from "@/components/icons";
 import { useLanguage } from "@/components/LanguageProvider";
 import { useQuestionSelection } from "@/components/QuestionSelectionProvider";
 import OnboardingModal from "@/components/OnboardingModal";
@@ -395,6 +395,24 @@ export default function Home() {
     }
   };
 
+  // The big record button can end up below the bottom menu (long question,
+  // follow-up card, large text). Then a record bar is shown above the menu.
+  const [recordArea, setRecordArea] = useState<HTMLDivElement | null>(null);
+  const [recordInView, setRecordInView] = useState(true);
+  useEffect(() => {
+    if (!recordArea) {
+      setRecordInView(true);
+      return;
+    }
+    const io = new IntersectionObserver(([e]) => setRecordInView(e.isIntersecting), {
+      // The bottom menu covers about 5rem of the viewport.
+      rootMargin: "0px 0px -90px 0px",
+      threshold: 0.75,
+    });
+    io.observe(recordArea);
+    return () => io.disconnect();
+  }, [recordArea]);
+
   // ── Render ───────────────────────────────────────────────────────────────
   const busy = step === "transcribing" || step === "generating";
   const inReview = step === "review" && review !== null;
@@ -405,6 +423,8 @@ export default function Home() {
       onChange={setReviewText}
       onConfirm={confirmReview}
       onRerecord={rerecordFromReview}
+      questionId={activeQuestionId}
+      recordingSeconds={metricsRef.current?.recordingSeconds}
     />
   );
   const showResendUI = step === "error" && errorKind === "network";
@@ -458,7 +478,7 @@ export default function Home() {
   );
 
   return (
-    <main className="min-h-screen flex flex-col items-center gap-5 px-4 py-6">
+    <main className={`min-h-screen flex flex-col items-center gap-5 px-4 pt-6 ${recordInView ? "pb-6" : "pb-28"}`}>
       {showOnboarding && (
         <OnboardingModal
           onFinish={() => {
@@ -555,15 +575,22 @@ export default function Home() {
 
           {noteText && <p className="w-full max-w-xl text-sm text-accent-dark font-semibold">{noteText}</p>}
 
-          <QuestionCard question={currentQuestion} />
+          {/* During a follow-up, the follow-up is the one question on screen. */}
+          {!followUp && <QuestionCard question={currentQuestion} />}
 
           {followUp && (
-            <div className="panel-enter w-full max-w-xl rounded-2xl border-2 border-accent bg-bg p-5 flex flex-col gap-2">
+            <div className="panel-enter w-full max-w-xl rounded-2xl border-2 border-accent bg-bg p-5 flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-bold text-accent-dark">{t.followUpLabel}</span>
-                <span className="text-sm text-text-dim">{t.followUpCount(followUp.index, MAX_FOLLOW_UPS)}</span>
+                <span className="text-base font-bold text-accent-dark">{t.followUpLabel}</span>
+                <span className="text-base text-text-dim">{t.followUpCount(followUp.index, MAX_FOLLOW_UPS)}</span>
               </div>
-              <p className="text-xl font-bold text-text leading-relaxed">{followUp.question}</p>
+              {currentQuestion && (
+                <p className="text-base text-text-dim leading-relaxed">
+                  {t.followUpAbout}: {lang === "ja" ? currentQuestion.question_ja : currentQuestion.question_ko}
+                </p>
+              )}
+              <p className="font-serif text-2xl font-bold text-text leading-relaxed">{followUp.question}</p>
+              <p className="text-lg text-text leading-relaxed">{t.followUpHint}</p>
               <button
                 type="button"
                 onClick={() => speak(followUp.question, lang)}
@@ -580,14 +607,53 @@ export default function Home() {
           ) : showResendUI ? (
             ResendBlock
           ) : (
-            <RecordButton
-              step={step}
-              recordingSeconds={recorder.seconds}
-              statusText={statusText}
-              actionLabel={micRetryActive ? t.micRetry : followUp ? t.followUpAction : t.recordAction}
-              onClick={step === "recording" ? () => recorder.stop() : startRecording}
-              disabled={(!currentQuestion && step === "idle") || busy}
-            />
+            <div ref={setRecordArea} className="w-full max-w-xl flex justify-center">
+              <RecordButton
+                step={step}
+                recordingSeconds={recorder.seconds}
+                statusText={statusText}
+                actionLabel={micRetryActive ? t.micRetry : followUp ? t.followUpAction : t.recordAction}
+                onClick={step === "recording" ? () => recorder.stop() : startRecording}
+                disabled={(!currentQuestion && step === "idle") || busy}
+              />
+            </div>
+          )}
+
+          {!recordInView && !inReview && !showResendUI && currentQuestion && (
+            <div className="fixed left-0 right-0 bottom-[4.5rem] z-10 px-4 pt-2 pb-3 bg-bg/95 backdrop-blur border-t border-border">
+              <div className="max-w-xl mx-auto flex gap-2">
+              {followUp && step !== "recording" && !busy && (
+                <button
+                  onClick={finishFollowUps}
+                  className="shrink-0 min-h-[60px] px-4 rounded-2xl border-2 border-border bg-surface text-lg font-semibold text-accent-dark"
+                >
+                  {t.followUpSkipShort}
+                </button>
+              )}
+              <button
+                onClick={step === "recording" ? () => recorder.stop() : startRecording}
+                disabled={busy}
+                className={`flex-1 min-h-[60px] rounded-2xl flex items-center justify-center gap-2 font-bold text-xl text-bg disabled:opacity-60 ${
+                  step === "recording" ? "bg-danger" : "bg-accent"
+                }`}
+              >
+                {step === "recording" ? (
+                  <span className="w-5 h-5 rounded bg-white" aria-hidden="true" />
+                ) : (
+                  <IconMic className="w-7 h-7" />
+                )}
+                {step === "recording"
+                  ? t.recordStop
+                  : busy
+                  ? statusText
+                  : micRetryActive
+                  ? t.micRetry
+                  : followUp
+                  ? t.followUpAction
+                  : t.recordAction}
+              </button>
+              </div>
+            </div>
           )}
 
           {followUp ? (

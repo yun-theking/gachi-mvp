@@ -56,7 +56,7 @@ export default function TopBar({ userId }: { userId: string | null }) {
               className="flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-xl text-text-dim hover:bg-surface2 transition-colors"
             >
               <IconList className="w-6 h-6" />
-              <span className="text-xs font-medium leading-none">{t.navListLabel}</span>
+              <span className="text-sm font-medium leading-none">{t.navListLabel}</span>
             </button>
           ) : (
             <button
@@ -65,7 +65,7 @@ export default function TopBar({ userId }: { userId: string | null }) {
               className="flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-xl text-text-dim hover:bg-surface2 transition-colors"
             >
               <IconMenu className="w-6 h-6" />
-              <span className="text-xs font-medium leading-none">{t.navMenuLabel}</span>
+              <span className="text-sm font-medium leading-none">{t.navMenuLabel}</span>
             </button>
           )}
           {menuOpen && !isInterview && (
@@ -88,7 +88,7 @@ export default function TopBar({ userId }: { userId: string | null }) {
             className="flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-xl text-text-dim hover:bg-surface2 transition-colors"
           >
             <IconUser className="w-6 h-6" />
-            <span className="text-xs font-medium leading-none">{t.navProfileLabel}</span>
+            <span className="text-sm font-medium leading-none">{t.navProfileLabel}</span>
           </button>
           {profileOpen && userId && (
             <div className="absolute right-0 top-14 w-48 bg-surface border border-border rounded-xl p-3 shadow-lg flex flex-col gap-2">

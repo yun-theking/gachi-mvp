@@ -48,18 +48,18 @@ export default function QuestionCard({ question }: Props) {
             type="button"
             onClick={() => speak(questionText, lang)}
             aria-label={t.listen}
-            className="order-last ml-auto flex items-center gap-1 min-h-[40px] px-3 rounded-xl border border-border bg-bg text-sm font-semibold text-accent-dark"
+            className="order-last ml-auto flex items-center gap-1 min-h-[48px] px-4 rounded-xl border-2 border-border bg-bg text-base font-semibold text-accent-dark"
           >
             <IconSpeaker className="w-5 h-5" />
             {t.listen}
           </button>
         )}
         {question.number != null && (
-          <span className="text-sm font-bold text-white bg-text rounded-full px-3 py-0.5 tabular-nums">
+          <span className="text-base font-bold text-white bg-text rounded-full px-3 py-0.5 tabular-nums">
             {t.questionNumberLabel(question.number)}
           </span>
         )}
-        <span className="text-sm font-semibold text-accent-dark">{stageLabel}</span>
+        <span className="text-base font-semibold text-accent-dark">{stageLabel}</span>
       </div>
       <p className="font-serif font-semibold text-text text-[1.6rem] leading-[1.55] tracking-[-0.01em]">
         {questionText}

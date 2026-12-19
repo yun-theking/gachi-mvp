@@ -39,33 +39,33 @@ export default async function ArchivePage() {
 
   return (
     <main className="min-h-screen flex flex-col items-center gap-8 py-8 px-4">
-      <p className="text-base text-text-dim text-center">
+      <p className="text-lg text-text text-center">
         {t.archiveProgress(progress.totalAnswered, progress.totalQuestions, stagesStarted, progress.totalStages)}
       </p>
 
       {streakDays >= 2 && (
-        <p className="-mt-4 text-sm font-semibold text-accent-dark text-center">{t.streakLabel(streakDays)}</p>
+        <p className="-mt-4 text-base font-semibold text-accent-dark text-center">{t.streakLabel(streakDays)}</p>
       )}
 
       {/* Table of contents: each section is a chapter of the book, marked
           complete once every question in it has an answer. */}
       <nav aria-label={t.bookTitle} className="w-full max-w-xl bg-surface border border-border rounded-2xl p-5">
-        <h2 className="font-serif text-lg font-bold text-text mb-3">{t.bookTitle}</h2>
+        <h2 className="font-serif text-xl font-bold text-text mb-3">{t.bookTitle}</h2>
         <ol className="flex flex-col">
           {sections.map(({ stageId, answered, total }) => {
             const done = total > 0 && answered === total;
             const label = stageHeading(lang, stageId);
             const content = (
               <>
-                <span className={`flex-1 text-base ${answered > 0 ? "text-text" : "text-text-muted"}`}>{label}</span>
+                <span className={`flex-1 text-lg ${answered > 0 ? "text-text" : "text-text-muted"}`}>{label}</span>
                 {done ? (
-                  <span className="flex items-center gap-1 text-sm font-bold text-white bg-accent rounded-full px-2.5 py-0.5">
+                  <span className="flex items-center gap-1 text-base font-bold text-white bg-accent rounded-full px-2.5 py-0.5">
                     <IconCheck className="w-3.5 h-3.5" />
                     {t.bookStageDone}
                   </span>
                 ) : (
-                  <span className="text-sm tabular-nums text-text-dim">
-                    {answered}/{total}
+                  <span className="shrink-0 text-lg tabular-nums text-text-dim">
+                    {t.bookStageCount(answered, total)}
                   </span>
                 )}
               </>

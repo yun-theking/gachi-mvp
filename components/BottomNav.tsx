@@ -24,7 +24,7 @@ export default function BottomNav() {
             <Link
               key={href}
               href={href}
-              className={`flex-1 flex flex-col items-center gap-1 py-3 text-xs tracking-wide transition-colors ${
+              className={`flex-1 flex flex-col items-center gap-1 py-3 text-sm tracking-wide transition-colors ${
                 active ? "text-accent-dark" : "text-text-muted"
               }`}
             >
