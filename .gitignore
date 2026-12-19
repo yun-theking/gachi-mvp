@@ -24,3 +24,6 @@ node_modules/
 # unrelated legacy prototype (separate git repo)
 designthinkingapp/
 eval-results.md
+
+# AI persona test output (pushed to persona-results-* branches by CI)
+results/

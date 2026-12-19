@@ -1,0 +1,66 @@
+name: AI persona test
+
+# Simulated older testers (GPT, Gemini, Claude playing personas) run through
+# the app's real pipeline. See scripts/persona-test.ts.
+# Needs repository secrets: OPENAI_API_KEY (required), GEMINI_API_KEY and
+# ANTHROPIC_API_KEY (each optional; a provider without a key is skipped).
+# Results are pushed to a branch named persona-results-<run id>.
+
+on:
+  workflow_dispatch:
+    inputs:
+      personas:
+        description: "Personas (comma-separated, empty = all)"
+        required: false
+        default: ""
+      providers:
+        description: "Providers: openai,gemini,claude (empty = all with a key)"
+        required: false
+        default: ""
+      questions:
+        description: "Questions per persona (1-3)"
+        required: false
+        default: "3"
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run persona test
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          PERSONAS: ${{ inputs.personas }}
+          PROVIDERS: ${{ inputs.providers }}
+          QUESTIONS: ${{ inputs.questions }}
+        run: |
+          args=(--questions "${QUESTIONS:-3}")
+          [ -n "$PERSONAS" ] && args+=(--personas "$PERSONAS")
+          [ -n "$PROVIDERS" ] && args+=(--providers "$PROVIDERS")
+          npx tsx scripts/persona-test.ts "${args[@]}"
+      - name: Push results to a branch
+        if: always()
+        run: |
+          [ -d results/persona ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -f results/persona
+          git commit -m "Persona test results (run ${{ github.run_id }})"
+          git push origin "HEAD:refs/heads/persona-results-${{ github.run_id }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: persona-results
+          path: results/persona
+          if-no-files-found: ignore
