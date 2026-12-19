@@ -88,7 +88,8 @@ async function transcribe(lang: Lang, audio: Buffer, question: string, field: st
   });
   const raw = t.text;
   let review = { text: raw, corrections: [] as any[], uncertain: [] as any[] };
-  if (raw.trim().length >= 2) {
+  // Best-effort like the app: if the review fails, the raw text is shown.
+  if (raw.trim().length >= 2) try {
     const r = await openai.chat.completions.create({
       model: APP_MODEL,
       messages: [
@@ -100,11 +101,25 @@ async function transcribe(lang: Lang, audio: Buffer, question: string, field: st
       temperature: 0,
     });
     review = validateReview(raw, JSON.parse(r.choices[0].message.content ?? "{}")) as any;
+  } catch (e) {
+    console.warn("[review failed, using raw text]", e instanceof Error ? e.message : e);
   }
   return { raw, review };
 }
 
+/** A failed chapter is retried once, like pressing 다시 보내기 in the app. */
 async function writeChapter(lang: Lang, asked: string, recent: string, candidates: string, followUpsLeft: number, text: string) {
+  try {
+    return await writeChapterOnce(lang, asked, recent, candidates, followUpsLeft, text);
+  } catch (e) {
+    console.warn("[chapter failed, retrying once]", e instanceof Error ? e.message : e);
+    retries.push(asked);
+    return await writeChapterOnce(lang, asked, recent, candidates, followUpsLeft, text);
+  }
+}
+const retries: string[] = [];
+
+async function writeChapterOnce(lang: Lang, asked: string, recent: string, candidates: string, followUpsLeft: number, text: string) {
   const r = await openai.chat.completions.create({
     model: APP_MODEL,
     messages: [
@@ -198,6 +213,7 @@ ${followUp ? `\n[앱이 한 추가 질문]\n${followUp}\n` : ""}
   "comment": "이 인물 말투로 한두 문장"
 }`,
     rateScreens: `이제 이 앱의 화면들을 보세요. 순서대로 1) 첫 화면(로그인), 2) 질문 화면, 3) 받아쓰기 확인 화면, 4) 답변을 마친 화면(추가 질문 포함), 5) 완성된 글 읽기 화면, 6) 나의 책 목차입니다.
+화면 속 질문과 글은 다른 사람의 예시입니다. 내용이 아니라 글씨 크기, 버튼, 화면 구성, 쓰기 편한지를 평가하세요.
 당신의 눈, 손, 스마트폰 실력을 기준으로 이 인물로서 솔직하게 평가하세요. 아래 JSON 하나만 출력하세요.
 {
   "easy_to_see": 1~5 (글씨와 버튼이 잘 보인다),
@@ -250,6 +266,7 @@ ${followUp ? `\n[アプリがした追加の質問]\n${followUp}\n` : ""}
   "comment": "この人物の口調で一、二文"
 }`,
     rateScreens: `では、このアプリの画面を見てください。順に 1) 最初の画面（ログイン）、2) 質問画面、3) 文字起こしの確認画面、4) 回答を終えた画面（追加の質問を含む）、5) できた文章を読む画面、6) わたしの本の目次 です。
+画面の中の質問や文章は別の人の例です。内容ではなく、文字の大きさ、ボタン、画面の構成、使いやすさを評価してください。
 あなたの目、手、スマホの腕前を基準に、この人物として正直に評価してください。下記のJSONを一つだけ出力してください。
 {
   "easy_to_see": 1〜5（文字やボタンが見やすい）,
@@ -466,6 +483,7 @@ async function main() {
       models: usedModel,
       providers,
       failures,
+      chapterRetries: retries,
       runs,
     };
     fs.writeFileSync(path.join(outDir, "results.json"), JSON.stringify(result, null, 2));
