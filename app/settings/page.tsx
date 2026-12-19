@@ -2,7 +2,6 @@ import { cookies } from "next/headers";
 import { LANG_COOKIE, DEFAULT_LANG, isValidLang, FONT_SCALE_COOKIE, DEFAULT_FONT_SCALE, isValidFontScale } from "@/lib/auth";
 import { getDict } from "@/lib/i18n";
 import FontScaleToggle from "@/components/FontScaleToggle";
-import ReadAloudToggle from "@/components/ReadAloudToggle";
 import ConsentToggle from "@/components/ConsentToggle";
 import AppearanceInput from "@/components/AppearanceInput";
 import { DATA_CONSENT_ENABLED, IMAGES_ENABLED } from "@/lib/features";
@@ -31,7 +30,6 @@ export default async function SettingsPage() {
         <p className="text-base text-text-dim">{t.settingsBody}</p>
       </div>
       <FontScaleToggle initialScale={fontScale} />
-      <ReadAloudToggle />
       {IMAGES_ENABLED && <AppearanceInput initial={settings.appearance} />}
       {DATA_CONSENT_ENABLED && <ConsentToggle initial={settings.dataConsent} />}
       <div className="w-full max-w-xs flex flex-col items-center gap-2">

@@ -64,11 +64,6 @@ export interface Dict {
   followUpAction: string;
   followUpNext: string;
   listen: string;
-  readAloudTitle: string;
-  readAloudHint: string;
-  readAloudOn: string;
-  readAloudOff: string;
-  readAloudSample: string;
   reviewTitle: string;
   reviewHint: string;
   reviewCorrectedLabel: string;
@@ -213,11 +208,6 @@ const dict: Record<Lang, Dict> = {
     followUpAction: "이어서 답하기",
     followUpNext: "건너뛰고 다음 질문으로",
     listen: "듣기",
-    readAloudTitle: "소리로 읽어주기",
-    readAloudHint: "질문과 맞장구를 소리로 읽어드려요",
-    readAloudOn: "켜기",
-    readAloudOff: "끄기",
-    readAloudSample: "이렇게 읽어드릴게요.",
     reviewTitle: "이렇게 들었어요",
     reviewHint: "제가 들은 내용이에요. 맞으면 맨 아래 주황색 버튼을 눌러주세요. 틀린 곳은 손으로 고치거나 말로 고칠 수 있어요.",
     reviewCorrectedLabel: "자동으로 고친 부분",
@@ -363,11 +353,6 @@ const dict: Record<Lang, Dict> = {
     followUpAction: "続けて答える",
     followUpNext: "飛ばして次の質問へ",
     listen: "聞く",
-    readAloudTitle: "読み上げ",
-    readAloudHint: "質問やあいづちを音声で読み上げます",
-    readAloudOn: "オン",
-    readAloudOff: "オフ",
-    readAloudSample: "このように読み上げます。",
     reviewTitle: "このように聞き取りました",
     reviewHint: "聞き取った内容です。合っていれば一番下のオレンジ色のボタンを押してください。間違いは手で直すことも、声で直すこともできます。",
     reviewCorrectedLabel: "自動で直した箇所",

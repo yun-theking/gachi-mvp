@@ -12,7 +12,7 @@ import { useQuestionSelection } from "@/components/QuestionSelectionProvider";
 import OnboardingModal from "@/components/OnboardingModal";
 import TranscriptReviewPanel from "@/components/TranscriptReviewPanel";
 import { useRecorder, WARNING_AT_SECONDS } from "@/hooks/useRecorder";
-import { speak, stopSpeaking, readAloudEnabled, unlockAudio } from "@/hooks/useSpeech";
+import { speak, stopSpeaking } from "@/hooks/useSpeech";
 import * as api from "@/lib/interviewApi";
 import { stageShortName } from "@/lib/stages";
 import type { SavedEntry, StagePos } from "@/lib/interviewApi";
@@ -131,16 +131,6 @@ export default function Home() {
     clearFollowUps();
     if (next) goToNext(next);
   };
-
-  // ── Read aloud (Settings > 소리로 읽어주기) ──────────────────────────────
-  useEffect(() => {
-    if (!readAloudEnabled()) return;
-    if (followUp) speak([reaction, followUp.question].filter(Boolean).join(" "), lang);
-    else if (currentQuestion && mode === "normal")
-      speak(lang === "ja" ? currentQuestion.question_ja : currentQuestion.question_ko, lang);
-    // Speak when the question or follow-up on screen changes, not on every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [followUp?.question, currentQuestion?.id]);
 
   // ── Initial load ─────────────────────────────────────────────────────────
   useEffect(() => {
@@ -277,8 +267,6 @@ export default function Home() {
 
   const startRecording = async () => {
     stopSpeaking();
-    // A tap: lets automatic read-aloud of the next question play on iPhones.
-    if (readAloudEnabled()) unlockAudio();
     setJustCompleted(false);
     pendingBlobRef.current = null;
     pendingTextRef.current = null;

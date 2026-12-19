@@ -5,16 +5,14 @@ import type { Lang } from "@/lib/auth";
 /**
  * Read-aloud. Uses a natural OpenAI voice from /api/tts; if that fails
  * (offline, server error) it falls back to the phone's built-in voice so
- * the button still does something. Used for the "듣기" buttons, and
- * automatically for questions, follow-ups and reactions when "소리로
- * 읽어주기" is on in Settings (a per-device preference).
+ * the button still does something. Used only for the "듣기" buttons: nothing
+ * is read until the person taps one.
  */
-const PREF_KEY = "gachi_read_aloud";
 const MAX_CACHED = 40;
 
 // One shared player. iPhones only allow audio that was started inside a tap,
 // so the first tap "unlocks" this element with a moment of silence; later
-// plays (including automatic read-aloud) reuse the unlocked element.
+// plays reuse the unlocked element.
 let player: HTMLAudioElement | null = null;
 let unlocked = false;
 let playSeq = 0;
@@ -120,18 +118,4 @@ export function stopSpeaking() {
   if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
 }
 
-export function readAloudEnabled(): boolean {
-  try {
-    return window.localStorage.getItem(PREF_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
 
-export function setReadAloudEnabled(on: boolean) {
-  try {
-    window.localStorage.setItem(PREF_KEY, on ? "1" : "0");
-  } catch {
-    // Storage blocked: the setting just won't stick across visits.
-  }
-}
