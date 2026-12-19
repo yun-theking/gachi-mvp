@@ -13,6 +13,9 @@ try { pw = require("playwright"); } catch { pw = require(path.join(execSync("npm
 const { chromium } = pw;
 
 const BASE = process.argv[2] ?? "http://localhost:3100";
+// OUT=dir SCALE=2 for sharper pictures (e.g. for slides); the persona test uses the defaults.
+const OUT = process.env.OUT ?? path.join("eval", "screens");
+const SCALE = Number(process.env.SCALE ?? 1);
 const L = {
   ko: { lang: "한국어", login: "입장하기", fieldsDone: "선택 완료", field: "가정주부", skip: "건너뛰기", record: "답변 시작하기", stop: "녹음 중지", confirm: "이대로 회고록 만들기", read: "읽어보기", id: "4821" },
   ja: { lang: "日本語", login: "入室する", fieldsDone: "選んで次へ", field: "自営業", skip: "スキップ", record: "回答を始める", stop: "録音を止める", confirm: "この内容で回顧録を作る", read: "読む", id: "4822" },
@@ -23,9 +26,9 @@ const browser = await chromium.launch({
 });
 
 for (const [code, t] of Object.entries(L)) {
-  const dir = path.join("eval", "screens", code);
+  const dir = path.join(OUT, code);
   fs.mkdirSync(dir, { recursive: true });
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, permissions: ["microphone"], locale: code === "ja" ? "ja-JP" : "ko-KR" });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SCALE, permissions: ["microphone"], locale: code === "ja" ? "ja-JP" : "ko-KR" });
   // Hide the Next.js dev badge.
   await ctx.addInitScript(() => {
     const css = document.createElement("style");
